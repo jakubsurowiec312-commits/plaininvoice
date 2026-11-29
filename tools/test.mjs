@@ -114,4 +114,123 @@ const noDb = await worker.fetch(new Request('https://x.test/api/config'), fakeEn
 assert.equal(noDb.status, 503);
 assert.equal((await noDb.json()).error, 'no_database');
 
+
+// --- payhip checkout + license verification -----------------------------
+function makeDb() {
+  const keys = new Map();
+  return {
+    batch: async () => {},
+    prepare(sql) {
+      let args = [];
+      const table = /payhip_keys/.test(sql) ? 'payhip' : /licenses/.test(sql) ? 'local' : 'other';
+      return {
+        bind(...a) { args = a; return this; },
+        async first() {
+          if (table === 'other') return null;
+          const row = keys.get(table + ':' + args[0]);
+          return row || null;
+        },
+        async run() {
+          if (table === 'payhip') keys.set('payhip:' + args[0], { status: args[1], email: args[2], checked_at: args[3] });
+          return { success: true };
+        },
+      };
+    },
+  };
+}
+
+const payhipEnv = {
+  DB: makeDb(),
+  ASSETS: { fetch: async () => new Response('asset') },
+  PAYHIP_PRODUCT_LINK: 'https://payhip.com/b/AbC12',
+  PAYHIP_PRODUCT_SECRET: 'prodsecret',
+};
+
+const cfg = await (await worker.fetch(new Request('https://x.test/api/config'), payhipEnv)).json();
+assert.equal(cfg.provider, 'payhip');
+assert.equal(cfg.paymentsEnabled, true);
+assert.equal(cfg.checkoutUrl, 'https://payhip.com/buy?link=AbC12');
+assert.equal(cfg.licenseVerification, true);
+assert.equal(cfg.storeUrl, 'https://payhip.com/HelooYiv');
+
+const bareKeyEnv = { ...payhipEnv, DB: makeDb(), PAYHIP_PRODUCT_LINK: 'AbC12' };
+const bareCfg = await (await worker.fetch(new Request('https://x.test/api/config'), bareKeyEnv)).json();
+assert.equal(bareCfg.checkoutUrl, 'https://payhip.com/buy?link=AbC12', 'bare product key accepted');
+
+const unconfigured = await (await worker.fetch(new Request('https://x.test/api/config'), { DB: makeDb(), ASSETS: payhipEnv.ASSETS })).json();
+assert.equal(unconfigured.paymentsEnabled, false);
+assert.equal(unconfigured.checkoutUrl, null);
+
+const realFetch = globalThis.fetch;
+let verifyCalls = 0;
+
+globalThis.fetch = async (url, init) => {
+  verifyCalls += 1;
+  assert.ok(String(url).startsWith('https://payhip.com/api/v2/license/verify?license_key='));
+  assert.equal(init.headers['product-secret-key'], 'prodsecret');
+  return new Response(JSON.stringify({ data: { enabled: true, license_key: 'WTKP4-66NL5-HMKQW-GFSCZ', buyer_email: 'buyer@example.com' } }), { status: 200 });
+};
+
+const good = await (await worker.fetch(new Request('https://x.test/api/license?key=wtkp4-66nl5-hmkqw-gfscz'), payhipEnv)).json();
+assert.equal(good.valid, true, 'lowercase key normalised and verified');
+assert.equal(good.source, 'payhip');
+assert.equal(verifyCalls, 1);
+
+// second check inside the cache window must not hit Payhip again
+const cachedHit = await (await worker.fetch(new Request('https://x.test/api/license?key=WTKP4-66NL5-HMKQW-GFSCZ'), payhipEnv)).json();
+assert.equal(cachedHit.valid, true);
+assert.equal(cachedHit.cached, true);
+assert.equal(verifyCalls, 1, 'cached license not re-verified');
+
+// unknown key: Payhip answers with an empty body
+globalThis.fetch = async () => new Response('', { status: 200 });
+const unknown = await (await worker.fetch(new Request('https://x.test/api/license?key=AAAAA-BBBBB-CCCCC-DDDDD'), payhipEnv)).json();
+assert.equal(unknown.valid, false);
+assert.equal(unknown.reason, 'unknown_key');
+
+// refunded key: present but disabled
+globalThis.fetch = async () => new Response(JSON.stringify({ data: { enabled: false } }), { status: 200 });
+const refunded = await (await worker.fetch(new Request('https://x.test/api/license?key=EEEEE-FFFFF-GGGGG-HHHHH'), payhipEnv)).json();
+assert.equal(refunded.valid, false);
+assert.equal(refunded.reason, 'disabled');
+
+// bad format never reaches Payhip
+globalThis.fetch = async () => { throw new Error('should not be called'); };
+const malformed = await (await worker.fetch(new Request('https://x.test/api/license?key=nope'), payhipEnv)).json();
+assert.equal(malformed.valid, false);
+assert.equal(malformed.reason, 'invalid_format');
+
+// Pro PDF requires a valid key
+globalThis.fetch = async () => new Response(JSON.stringify({ data: { enabled: false } }), { status: 200 });
+const noKey = await worker.fetch(
+  new Request('https://x.test/api/pdf', { method: 'POST', body: JSON.stringify({ invoice: sample, license: 'ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ' }) }),
+  payhipEnv
+);
+assert.equal(noKey.status, 402);
+assert.equal((await noKey.json()).error, 'disabled');
+
+// Pro PDF renders without the footer when Payhip says the key is good
+globalThis.fetch = async () => new Response(JSON.stringify({ data: { enabled: true } }), { status: 200 });
+const proEnv = { ...payhipEnv, DB: makeDb() };
+const proPdf = await worker.fetch(
+  new Request('https://x.test/api/pdf', { method: 'POST', body: JSON.stringify({ invoice: sample, license: 'GGGGG-HHHHH-IIIII-JJJJJ' }) }),
+  proEnv
+);
+assert.equal(proPdf.status, 200);
+assert.equal(proPdf.headers.get('content-type'), 'application/pdf');
+const proText = text(new Uint8Array(await proPdf.arrayBuffer()));
+assert.ok(proText.startsWith('%PDF-1.4'));
+assert.ok(!proText.includes('FREE VERSION'), 'paid PDF has no footer line');
+
+// Payhip unreachable must not silently unlock nor hard-lock with 402
+globalThis.fetch = async () => { throw new Error('network down'); };
+const downEnv = { ...payhipEnv, DB: makeDb() };
+const unreachable = await worker.fetch(
+  new Request('https://x.test/api/pdf', { method: 'POST', body: JSON.stringify({ invoice: sample, license: 'KKKKK-LLLLL-MMMMM-NNNNN' }) }),
+  downEnv
+);
+assert.equal(unreachable.status, 503, 'verification outage is a server error, not a rejected license');
+
+globalThis.fetch = realFetch;
+
 console.log('all checks passed');
