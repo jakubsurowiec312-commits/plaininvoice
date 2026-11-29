@@ -359,7 +359,7 @@ function showProStatus(message, isError = false) {
   box.classList.remove('hidden');
 }
 
-let paypalRendered = false;
+let checkoutRendered = false;
 
 async function openProModal() {
   $('pro-modal').classList.add('open');
@@ -369,58 +369,21 @@ async function openProModal() {
     return;
   }
   $('license-active').classList.add('hidden');
-  await loadPayPal();
+  await renderCheckout();
 }
 
-async function loadPayPal() {
-  if (paypalRendered) return;
+async function renderCheckout() {
+  if (checkoutRendered) return;
   const config = state.config || (await fetchConfig());
-  if (!config || !config.paymentsEnabled || !config.paypalClientId) {
-    $('paypal-slot').classList.add('hidden');
-    $('payments-off').classList.remove('hidden');
-    return;
+  const link = $('payhip-buy');
+  link.href = (config && (config.checkoutUrl || config.storeUrl)) || 'https://payhip.com/HelooYiv';
+  $('payhip-slot').classList.remove('hidden');
+  const note = $('payhip-note');
+  if (note && config && config.licenseVerification === false) {
+    note.textContent =
+      'Your key arrives by email from Payhip. Activation checks are not switched on for this deployment yet — keep the key and use it as soon as they are.';
   }
-  await new Promise((resolve, reject) => {
-    if (window.paypal) return resolve();
-    const s = document.createElement('script');
-    s.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(config.paypalClientId)}&currency=EUR&intent=capture&components=buttons`;
-    s.onload = resolve;
-    s.onerror = reject;
-    document.head.append(s);
-  }).catch(() => {
-    showProStatus('Could not load PayPal. Check your connection or try another browser.', true);
-  });
-  if (!window.paypal) return;
-
-  window.paypal
-    .Buttons({
-      style: { layout: 'vertical', color: 'blue', shape: 'rect', label: 'paypal' },
-      createOrder: async () => {
-        const res = await fetch('/api/checkout', { method: 'POST' });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.id) throw new Error(data.error || 'order_failed');
-        return data.id;
-      },
-      onApprove: async (data) => {
-        showProStatus('Confirming your payment…');
-        const res = await fetch('/api/checkout/capture', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ orderId: data.orderID }),
-        });
-        const result = await res.json().catch(() => ({}));
-        if (!res.ok || !result.license) {
-          showProStatus('The payment could not be confirmed automatically. If money was taken, reply to the PayPal receipt and you will get a key.', true);
-          return;
-        }
-        setLicense(result.license);
-        showProStatus('Payment confirmed. Your Pro license is active in this browser — keep the key below so you can activate it on another device.');
-        $('license-active').classList.remove('hidden');
-      },
-      onError: () => showProStatus('PayPal reported an error. Nothing was charged if you did not complete the payment.', true),
-    })
-    .render('#paypal-slot');
-  paypalRendered = true;
+  checkoutRendered = true;
 }
 
 async function fetchConfig() {
@@ -474,7 +437,7 @@ function init() {
   $('export-pro').addEventListener('click', exportPro);
 
   $('buy').addEventListener('click', openProModal);
-  $('buy-2').addEventListener('click', openProModal);
+  if ($('buy-2')) $('buy-2').addEventListener('click', openProModal);
   $('modal-close').addEventListener('click', () => $('pro-modal').classList.remove('open'));
   $('pro-modal').addEventListener('click', (e) => {
     if (e.target === $('pro-modal')) $('pro-modal').classList.remove('open');
