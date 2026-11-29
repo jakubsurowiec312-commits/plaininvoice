@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Invoice editor — PlainInvoice</title>
+<meta name="description" content="Create a clean PDF invoice in your browser. No account, no upload, VAT and reverse-charge wording included." />
+<meta name="robots" content="noindex" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f5cdb'/%3E%3Cpath d='M9 22V10h7a4 4 0 010 8h-4v4H9z' fill='white'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><span class="logo-mark">P</span>PlainInvoice</a>
+    <nav class="top-links">
+      <span id="license-state" class="badge-pro hidden">Pro</span>
+      <a href="/#pricing">Pricing</a>
+      <button class="btn small secondary" type="button" id="reset">New invoice</button>
+      <button class="btn small" type="button" id="buy">Get Pro — €19</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="editor-wrap">
+    <div>
+      <section class="panel">
+        <h2>Your details</h2>
+        <div class="field">
+          <label for="seller-name">Business or your name *</label>
+          <input id="seller-name" data-path="seller.name" type="text" placeholder="Studio Jansen" autocomplete="organization" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="seller-email">Email *</label>
+            <input id="seller-email" data-path="seller.email" type="email" placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="seller-phone">Phone</label>
+            <input id="seller-phone" data-path="seller.phone" type="tel" placeholder="+31 6 12345678" autocomplete="tel" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="seller-address">Address</label>
+          <input id="seller-address" data-path="seller.address" type="text" placeholder="Kerkstraat 12" autocomplete="street-address" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="seller-city">Postcode and city</label>
+            <input id="seller-city" data-path="seller.city" type="text" placeholder="1017 AB Amsterdam" />
+          </div>
+          <div class="field">
+            <label for="seller-country">Country</label>
+            <input id="seller-country" data-path="seller.country" type="text" placeholder="Netherlands" autocomplete="country-name" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="seller-vat">VAT number</label>
+            <input id="seller-vat" data-path="seller.vat" type="text" placeholder="NL002345678B01" />
+          </div>
+          <div class="field">
+            <label for="seller-kvk">KvK / company number</label>
+            <input id="seller-kvk" data-path="seller.kvk" type="text" placeholder="12345678" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="seller-iban">IBAN</label>
+            <input id="seller-iban" data-path="seller.iban" type="text" placeholder="NL91 ABNA 0417 1643 00" />
+          </div>
+          <div class="field">
+            <label for="seller-bic">BIC</label>
+            <input id="seller-bic" data-path="seller.bic" type="text" placeholder="ABNANL2A" />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Bill to</h2>
+        <div class="field">
+          <label for="client-name">Client name *</label>
+          <input id="client-name" data-path="client.name" type="text" placeholder="Acme B.V." />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="client-address">Address</label>
+            <input id="client-address" data-path="client.address" type="text" placeholder="Industrieweg 5" />
+          </div>
+          <div class="field">
+            <label for="client-city">Postcode and city</label>
+            <input id="client-city" data-path="client.city" type="text" placeholder="3011 AB Rotterdam" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="client-country">Country</label>
+            <input id="client-country" data-path="client.country" type="text" placeholder="Netherlands" />
+          </div>
+          <div class="field">
+            <label for="client-vat">Client VAT number</label>
+            <input id="client-vat" data-path="client.vat" type="text" placeholder="NL009876543B01" />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Invoice details</h2>
+        <div class="row-2">
+          <div class="field">
+            <label for="meta-number">Invoice number</label>
+            <input id="meta-number" data-path="meta.number" type="text" />
+          </div>
+          <div class="field">
+            <label for="meta-currency">Currency</label>
+            <select id="meta-currency" data-path="meta.currency">
+              <option value="EUR">EUR — euro</option>
+              <option value="USD">USD — dollar</option>
+              <option value="GBP">GBP — pound</option>
+              <option value="PLN">PLN — zloty</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="meta-date">Issue date</label>
+            <input id="meta-date" data-path="meta.date" type="date" />
+          </div>
+          <div class="field">
+            <label for="meta-due">Due date</label>
+            <input id="meta-due" data-path="meta.dueDate" type="date" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="meta-terms">Payment terms</label>
+            <input id="meta-terms" data-path="meta.terms" type="text" placeholder="Net 14" />
+          </div>
+          <div class="field">
+            <label for="meta-reference">Reference / PO</label>
+            <input id="meta-reference" data-path="meta.reference" type="text" placeholder="Project 42" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="vat-preset">VAT treatment</label>
+          <select id="vat-preset">
+            <option value="">Keep line VAT rates as entered</option>
+            <option value="21">Standard 21% (Netherlands)</option>
+            <option value="9">Reduced 9% (Netherlands)</option>
+            <option value="zero">Zero-rated 0%</option>
+            <option value="reverse">Reverse charge (EU B2B)</option>
+            <option value="exempt">VAT exempt</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="meta-notes">Notes on the invoice</label>
+          <textarea id="meta-notes" data-path="meta.notes" placeholder="Thank you for your business. Payment within 14 days to the IBAN above."></textarea>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Line items</h2>
+        <div class="items-head">
+          <span>Description</span><span>Qty</span><span>Unit price</span><span class="vat-h">VAT %</span><span></span>
+        </div>
+        <div id="items"></div>
+        <button class="btn secondary small" type="button" id="add-item" style="margin-top:10px">+ Add line</button>
+        <div class="total-box"><span>Total (incl. VAT)</span><strong id="total-preview">€0.00</strong></div>
+      </section>
+    </div>
+
+    <aside>
+      <div class="sticky-actions">
+        <button class="btn" type="button" id="export-pro" style="width:100%">Download clean PDF</button>
+        <button class="btn" type="button" id="export-free" style="width:100%">Download PDF — free</button>
+        <div class="note">
+          The free PDF adds one small line in the footer. Pro removes it. Printing to PDF from this page works too.
+        </div>
+        <div class="note hidden" id="pro-status"></div>
+      </div>
+      <div style="height:16px"></div>
+      <div class="preview" id="preview"></div>
+    </aside>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="pro-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pro-title">
+    <h3 id="pro-title">PlainInvoice Pro</h3>
+    <p>One payment of <strong>€19</strong>. Removes the footer line from every invoice you ever make. No subscription, no renewal.</p>
+    <div id="paypal-slot"></div>
+    <div id="payments-off" class="note hidden">
+      Card and PayPal checkout is not switched on for this deployment yet, so no payment can be taken right now.
+      The rest of the editor works normally and the free PDF is still available.
+    </div>
+    <div id="license-active" class="hidden">
+      <p style="margin-bottom:6px"><strong>This browser is Pro.</strong> Your key:</p>
+      <div class="note" id="license-key-shown" style="font-family:ui-monospace,monospace;letter-spacing:0.04em"></div>
+      <p style="font-size:13px;color:var(--muted)">Keep this key. On another device, paste it below to activate Pro there.</p>
+    </div>
+    <p style="margin-top:18px;margin-bottom:6px;font-size:13.5px;font-weight:600">Already have a key?</p>
+    <div class="license-input">
+      <input id="license-input" type="text" placeholder="PI-XXXXXXXX-XXXXXXXX-XXXXXXXX" autocomplete="off" spellcheck="false" />
+      <button class="btn small secondary" type="button" id="activate">Activate</button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:18px">
+      <button class="btn ghost" type="button" id="modal-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
