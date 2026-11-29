@@ -189,10 +189,13 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pro-title">
     <h3 id="pro-title">PlainInvoice Pro</h3>
     <p>One payment of <strong>€19</strong>. Removes the footer line from every invoice you ever make. No subscription, no renewal.</p>
-    <div id="paypal-slot"></div>
-    <div id="payments-off" class="note hidden">
-      Card and PayPal checkout is not switched on for this deployment yet, so no payment can be taken right now.
-      The rest of the editor works normally and the free PDF is still available.
+    <div id="payhip-slot" class="hidden">
+      <a class="btn" id="payhip-buy" href="https://payhip.com/HelooYiv" target="_blank" rel="noopener" style="width:100%;text-align:center;display:block;box-sizing:border-box">
+        Buy on Payhip — €19
+      </a>
+      <p id="payhip-note" style="font-size:13px;color:var(--muted);margin-top:10px">
+        Payhip takes the payment (card, PayPal, Apple Pay) and emails your license key. Paste that key below to unlock this browser.
+      </p>
     </div>
     <div id="license-active" class="hidden">
       <p style="margin-bottom:6px"><strong>This browser is Pro.</strong> Your key:</p>
@@ -201,7 +204,7 @@
     </div>
     <p style="margin-top:18px;margin-bottom:6px;font-size:13.5px;font-weight:600">Already have a key?</p>
     <div class="license-input">
-      <input id="license-input" type="text" placeholder="PI-XXXXXXXX-XXXXXXXX-XXXXXXXX" autocomplete="off" spellcheck="false" />
+      <input id="license-input" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false" />
       <button class="btn small secondary" type="button" id="activate">Activate</button>
     </div>
     <div style="display:flex;justify-content:flex-end;margin-top:18px">
