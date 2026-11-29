@@ -64,7 +64,7 @@ function textWidth(str, size, bold = false) {
   for (const ch of String(str)) {
     const c = ch.codePointAt(0);
     if (ch === ' ') units += 0.278;
-    else if ("iljtfrI.,:;|'!()[]".includes(ch)) units += 0.3;
+    else if ('iljtfrI.,:;|\'!()[]'.includes(ch)) units += 0.3;
     else if ('mwMW—'.includes(ch)) units += 0.85;
     else if (c >= 48 && c <= 57) units += 0.556;
     else if (c >= 65 && c <= 90) units += 0.69;
